@@ -1,3 +1,6 @@
+from models import normalize_text
+
+
 def _new_buffer(n):
     # Unico punto donde se crea almacenamiento: cambiar aqui por MyArray(n) de Persona A.
     return [None] * n
@@ -112,15 +115,34 @@ def multi_key_sort(data, specs, algorithm=merge_sort):
     return algorithm(data, less=multi_key_less(specs))
 
 
+class _Keyed:
+    __slots__ = ("rec", "estado", "municipio", "colonia", "cp")
+
+    def __init__(self, rec):
+        self.rec = rec
+        self.estado = normalize_text(rec.estado)
+        self.municipio = normalize_text(rec.municipio)
+        self.colonia = rec.colonia_norm
+        self.cp = rec.cp
+
+
 def sort_by_location(data, algorithm=merge_sort):
-    # Estado -> Municipio -> Colonia (sin acentos ni mayusculas) -> CP
+    # Estado -> Municipio -> Colonia (sin acentos ni mayusculas) -> CP.
+    # Las llaves normalizadas se calculan una sola vez por registro (no en cada comparacion).
+    n = len(data)
+    wrapped = _new_buffer(n)
+    for i in range(n):
+        wrapped[i] = _Keyed(data[i])
     specs = [
-        (lambda r: r.estado_key, False),
-        (lambda r: r.municipio_key, False),
-        (lambda r: r.colonia_key, False),
-        (lambda r: r.cp, False),
+        (lambda w: w.estado, False),
+        (lambda w: w.municipio, False),
+        (lambda w: w.colonia, False),
+        (lambda w: w.cp, False),
     ]
-    return multi_key_sort(data, specs, algorithm)
+    algorithm(wrapped, less=multi_key_less(specs))
+    for i in range(n):
+        data[i] = wrapped[i].rec
+    return data
 
 
 # ------------------------------------------------------------- Min-Heap / Top-K

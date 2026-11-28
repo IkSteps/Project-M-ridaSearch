@@ -47,11 +47,11 @@ def bench_sorting(data, rows, label):
 
 
 def bench_topk(data, rows, label, k=10):
-    rows.append(("topk", "min_heap", label, len(data), timed(lambda: top_k(data, k, key=lambda r: r.colonia_key), 3)))
+    rows.append(("topk", "min_heap", label, len(data), timed(lambda: top_k(data, k, key=lambda r: r.colonia_norm), 3)))
 
     def brute():
         copy = fresh(data)
-        merge_sort(copy, key=lambda r: r.colonia_key, reverse=True)
+        merge_sort(copy, key=lambda r: r.colonia_norm, reverse=True)
         return [copy[i] for i in range(min(k, len(copy)))]
 
     rows.append(("topk", "sort_all_bruteforce", label, len(data), timed(brute, 3)))

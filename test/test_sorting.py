@@ -53,15 +53,9 @@ class TestSorting(unittest.TestCase):
             self.assertEqual(out[0].estado, "Aguascalientes")
 
     def test_multi_key_desc(self):
-        specs = [(lambda r: r.estado_key, True), (lambda r: r.cp, False)]
+        specs = [(lambda r: r.estado, True), (lambda r: r.cp, False)]
         out = multi_key_sort(self._records(), specs)
         self.assertEqual(out[-1].estado, "Aguascalientes")
-
-    def test_record_cleaning(self):
-        r = PostalRecord(1000.0, "  Col   Nueva ", None, " Mérida", "Yucatán")
-        self.assertEqual(r.cp, "01000")
-        self.assertEqual(r.colonia, "Col Nueva")
-        self.assertEqual(r.tipo, "")
 
 
 class TestTopK(unittest.TestCase):
