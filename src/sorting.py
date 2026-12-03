@@ -1,9 +1,10 @@
-from models import normalize_text
+from .models import normalize_text
+from .storage import DynamicArray, FixedArray
 
 
 def _new_buffer(n):
-    # Unico punto donde se crea almacenamiento: cambiar aqui por MyArray(n) de Persona A.
-    return [None] * n
+    # Unico punto donde se crea almacenamiento (arreglo propio de tamano fijo).
+    return FixedArray(n)
 
 
 def make_less(key=None, reverse=False):
@@ -243,7 +244,7 @@ def count_by(data, key):
     for i in range(n):
         copy[i] = data[i]
     merge_sort(copy, key=key)
-    groups = []
+    groups = DynamicArray()
     i = 0
     while i < n:
         j = i

@@ -10,7 +10,7 @@ HashTable: búsqueda exacta por código postal.
   * Redimensionado: se duplica la capacidad cuando carga > 0.7.
 Solo se usa una lista de tamaño fijo como "arreglo crudo" de buckets.
 """
-from .storage import DynamicArray
+from .storage import DynamicArray, FixedArray
 
 _FNV_OFFSET = 2166136261
 _FNV_PRIME = 16777619
@@ -396,3 +396,177 @@ class AVL(BST):
             return 1 + max(hl, hr)
         check(self._root, None, None)
         return True
+<<<<<<< HEAD
+=======
+
+
+# ======================================================================
+# Trie: autocompletado de colonia (+ búsqueda difusa como booster)
+# ======================================================================
+class _TrieNode:
+    """Hijos como lista enlazada ordenada por carácter (primer hijo / siguiente hermano).
+    Sin dict: el recorrido sale en orden alfabético sin ordenar nada."""
+    __slots__ = ("ch", "child", "sibling", "values")
+
+    def __init__(self, ch):
+        self.ch = ch
+        self.child = None
+        self.sibling = None
+        self.values = None      # DynamicArray de índices de registros (solo nodos terminales)
+
+
+class TrieMatch:
+    __slots__ = ("word", "values", "distance")
+
+    def __init__(self, word, values, distance=0):
+        self.word = word
+        self.values = values
+        self.distance = distance
+
+    def __repr__(self):
+        return f"TrieMatch({self.word!r}, n={len(self.values)}, dist={self.distance})"
+
+
+class Trie:
+    """Árbol de prefijos sobre colonia normalizada (minúsculas, sin acentos).
+
+    insert O(L * a) con a = tamaño del alfabeto (~40), autocomplete O(L + salida).
+    Todo es iterativo: nombres larguísimos o corruptos no revientan la recursión.
+    """
+    MAX_WORD = 200          # nombres más largos se truncan (defensa ante datos corruptos)
+
+    def __init__(self):
+        self._root = _TrieNode("")
+        self.nodes = 1
+        self.words = 0
+
+    def __len__(self):
+        return self.words
+
+    def insert(self, word, value):
+        if not word:
+            return
+        if len(word) > self.MAX_WORD:
+            word = word[:self.MAX_WORD]
+        node = self._root
+        for ch in word:
+            prev = None
+            cur = node.child
+            while cur is not None and cur.ch < ch:
+                prev = cur
+                cur = cur.sibling
+            if cur is None or cur.ch != ch:
+                new = _TrieNode(ch)
+                new.sibling = cur
+                if prev is None:
+                    node.child = new
+                else:
+                    prev.sibling = new
+                self.nodes += 1
+                cur = new
+            node = cur
+        if node.values is None:
+            node.values = DynamicArray(2)
+            self.words += 1
+        node.values.append(value)
+
+    def _walk(self, text):
+        node = self._root
+        for ch in text:
+            cur = node.child
+            while cur is not None and cur.ch < ch:
+                cur = cur.sibling
+            if cur is None or cur.ch != ch:
+                return None
+            node = cur
+        return node
+
+    def get(self, word):
+        """Índices de registros cuya colonia normalizada es exactamente word, o None."""
+        node = self._walk(word[:self.MAX_WORD])
+        return None if node is None else node.values
+
+    def autocomplete(self, prefix, limit=10):
+        """Hasta `limit` colonias que empiezan con prefix, en orden alfabético."""
+        out = DynamicArray()
+        if limit <= 0:
+            return out
+        node = self._walk(prefix[:self.MAX_WORD])
+        if node is None:
+            return out
+        stack = DynamicArray()
+        stack.append((node, prefix[:self.MAX_WORD]))
+        while len(stack) > 0 and len(out) < limit:
+            node, word = stack.pop()
+            if node.values is not None:
+                out.append(TrieMatch(word, node.values))
+            kids = DynamicArray()
+            cur = node.child
+            while cur is not None:
+                kids.append(cur)
+                cur = cur.sibling
+            for i in range(len(kids) - 1, -1, -1):
+                stack.append((kids[i], word + kids[i].ch))
+        return out
+
+    def fuzzy(self, query, max_dist=1, limit=10):
+        """Colonias a distancia de edición (Levenshtein) <= max_dist de query.
+
+        Recorre el trie llevando una fila de la tabla de edición por nodo y poda
+        las ramas cuya mejor distancia ya excede max_dist. Resultado ordenado por
+        (distancia, palabra).
+        """
+        from .sorting import merge_sort
+        found = DynamicArray()
+        query = query[:self.MAX_WORD]
+        if limit <= 0 or max_dist < 0:
+            return found
+        n = len(query)
+        first = FixedArray(n + 1)
+        for j in range(n + 1):
+            first[j] = j
+        stack = DynamicArray()
+        kid = self._root.child
+        while kid is not None:
+            stack.append((kid, kid.ch, first))
+            kid = kid.sibling
+        while len(stack) > 0:
+            node, word, prev = stack.pop()
+            row = FixedArray(n + 1)
+            row[0] = prev[0] + 1
+            best = row[0]
+            for j in range(1, n + 1):
+                cost = 0 if query[j - 1] == node.ch else 1
+                v = prev[j - 1] + cost
+                a = prev[j] + 1
+                if a < v:
+                    v = a
+                b = row[j - 1] + 1
+                if b < v:
+                    v = b
+                row[j] = v
+                if v < best:
+                    best = v
+            if node.values is not None and row[n] <= max_dist:
+                found.append(TrieMatch(word, node.values, row[n]))
+            if best <= max_dist:
+                kid = node.child
+                while kid is not None:
+                    stack.append((kid, word + kid.ch, row))
+                    kid = kid.sibling
+        merge_sort(found, less=lambda a, b: (a.distance, a.word) < (b.distance, b.word))
+        if len(found) > limit:
+            trimmed = DynamicArray()
+            for i in range(limit):
+                trimmed.append(found[i])
+            return trimmed
+        return found
+
+
+def build_colonia_trie(records):
+    """Construye el Trie colonia_norm -> índices de registros."""
+    trie = Trie()
+    for i in range(len(records)):
+        trie.insert(records[i].colonia_norm, i)
+    return trie
+>>>>>>> f9a3e23162178dcc2008caf189d260bd1ad4a1bf

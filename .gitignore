@@ -1,3 +1,8 @@
 __pycache__/
 *.pyc
 .venv/
+.pytest_cache/
+sucio.csv
+limpio.csv
+rechazadas.csv
+archivo_limpio.csv

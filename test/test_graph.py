@@ -1,10 +1,7 @@
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
-from models import PostalRecord
-from graph import build_graph
+from src.graph import build_graph
+from src.models import PostalRecord
 
 
 def recs():
@@ -24,7 +21,7 @@ class TestGraph(unittest.TestCase):
         self.g = build_graph(recs(), k=2)
 
     def test_nodes_unique_sorted(self):
-        self.assertEqual(self.g.cps, ["77000", "97000", "97010", "97020", "97300"])
+        self.assertEqual(list(self.g.cps), ["77000", "97000", "97010", "97020", "97300"])
 
     def test_find(self):
         self.assertEqual(self.g.find("97010"), 2)
@@ -47,8 +44,8 @@ class TestGraph(unittest.TestCase):
 
     def test_shortest_path(self):
         res = self.g.shortest_path("97000", "97020")
-        self.assertEqual(res.path[0], "97000")
-        self.assertEqual(res.path[-1], "97020")
+        self.assertEqual(list(res.path)[0], "97000")
+        self.assertEqual(list(res.path)[-1], "97020")
         self.assertAlmostEqual(res.distance, 1.2, places=5)  # 1 + 20/100 directo; via 97010 cuesta 2.2
 
     def test_shortest_path_cross_state_costs_more(self):
@@ -58,7 +55,7 @@ class TestGraph(unittest.TestCase):
 
     def test_missing_node(self):
         self.assertIsNone(self.g.shortest_path("97000", "00000"))
-        self.assertEqual(self.g.bfs_n_hops("00000", 2), [])
+        self.assertEqual(len(self.g.bfs_n_hops("00000", 2)), 0)
 
 
 if __name__ == "__main__":

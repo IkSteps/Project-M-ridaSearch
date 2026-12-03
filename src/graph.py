@@ -1,4 +1,5 @@
-from sorting import merge_sort, MinHeap, _new_buffer
+from .sorting import merge_sort, MinHeap, _new_buffer
+from .storage import DynamicArray
 
 # Modelo del grafo (justificacion para el reporte)
 # - Nodo: un codigo postal unico.
@@ -64,16 +65,20 @@ class Graph:
         return -1
 
     def neighbors(self, cp):
+        out = DynamicArray()
         i = self.find(cp)
         if i < 0:
-            return []
-        return [(self.cps[self._to[e]], self._w[e]) for e in range(self._start[i], self._start[i + 1])]
+            return out
+        for e in range(self._start[i], self._start[i + 1]):
+            out.append((self.cps[self._to[e]], self._w[e]))
+        return out
 
     # ---- BFS limitado a N saltos
     def bfs_n_hops(self, cp, n):
+        out = DynamicArray()
         src = self.find(cp)
-        if src < 0:
-            return []
+        if src < 0 or n < 0:
+            return out
         hops = _new_buffer(self.n_nodes)
         queue = _new_buffer(self.n_nodes)
         head = 0
@@ -92,13 +97,16 @@ class Graph:
                     hops[v] = hops[u] + 1
                     queue[tail] = v
                     tail += 1
-        return [(self.cps[queue[i]], hops[queue[i]]) for i in range(tail)]
+        for i in range(tail):
+            out.append((self.cps[queue[i]], hops[queue[i]]))
+        return out
 
     # ---- fuerza bruta para comparar: N rondas relajando TODAS las aristas
     def bfs_n_hops_bruteforce(self, cp, n):
+        out = DynamicArray()
         src = self.find(cp)
-        if src < 0:
-            return []
+        if src < 0 or n < 0:
+            return out
         hops = _new_buffer(self.n_nodes)
         hops[src] = 0
         for r in range(n):
@@ -108,7 +116,10 @@ class Graph:
                         v = self._to[e]
                         if hops[v] is None:
                             hops[v] = r + 1
-        return [(self.cps[i], hops[i]) for i in range(self.n_nodes) if hops[i] is not None]
+        for i in range(self.n_nodes):
+            if hops[i] is not None:
+                out.append((self.cps[i], hops[i]))
+        return out
 
     # ---- ruta mas corta (Dijkstra con Min-Heap propio)
     def shortest_path(self, cp_a, cp_b):
@@ -140,7 +151,7 @@ class Graph:
                     heap.push(_Entry(nd, v))
         if dist[t] is None:
             return None
-        path = []
+        path = DynamicArray()
         node = t
         while node is not None:
             path.append(self.cps[node])
@@ -180,10 +191,10 @@ def build_graph(records, k=K_NEIGHBORS):
         work[i] = records[i]
     merge_sort(work, key=lambda r: r.cp)
 
-    cps = []
-    municipios = []
-    estados = []
-    colonias = []
+    cps = DynamicArray()
+    municipios = DynamicArray()
+    estados = DynamicArray()
+    colonias = DynamicArray()
     for i in range(n_rec):
         r = work[i]
         if not r.cp.isdigit():
