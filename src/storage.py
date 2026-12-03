@@ -59,3 +59,40 @@ class DynamicArray:
     @property
     def capacity(self):
         return self._capacity
+
+
+class FixedArray:
+    """Arreglo de tamaño fijo (buffer crudo propio).
+
+    Sustituye a [None] * n en ordenamientos, grafo y heaps: así ningún módulo
+    construye sus estructuras con listas nativas. Soporta len, índice, asignación
+    por índice e iteración.
+    """
+    __slots__ = ("_a", "_n")
+
+    def __init__(self, n, fill=None):
+        if n < 0:
+            raise ValueError("n debe ser >= 0")
+        self._n = n
+        self._a = [fill] * n
+
+    def __len__(self):
+        return self._n
+
+    def __getitem__(self, i):
+        if i < 0:
+            i += self._n
+        if i < 0 or i >= self._n:
+            raise IndexError("índice fuera de rango")
+        return self._a[i]
+
+    def __setitem__(self, i, value):
+        if i < 0:
+            i += self._n
+        if i < 0 or i >= self._n:
+            raise IndexError("índice fuera de rango")
+        self._a[i] = value
+
+    def __iter__(self):
+        for i in range(self._n):
+            yield self._a[i]

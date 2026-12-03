@@ -1,11 +1,8 @@
-import os
 import random
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
-from models import PostalRecord
-from sorting import (insertion_sort, merge_sort, heap_sort, multi_key_sort, sort_by_location,
+from src.models import PostalRecord
+from src.sorting import (insertion_sort, merge_sort, heap_sort, multi_key_sort, sort_by_location,
                      MinHeap, top_k, count_by, top_k_groups)
 
 ALGOS = [insertion_sort, merge_sort, heap_sort]
@@ -72,7 +69,7 @@ class TestTopK(unittest.TestCase):
         rng = random.Random(7)
         data = [rng.randint(0, 1000) for _ in range(500)]
         for k in (1, 5, 50, 500, 800):
-            self.assertEqual(top_k(data, k), sorted(data, reverse=True)[:k])
+            self.assertEqual(list(top_k(data, k)), sorted(data, reverse=True)[:k])
 
     def test_top_k_zero(self):
         self.assertEqual(len(top_k([1, 2, 3], 0)), 0)
